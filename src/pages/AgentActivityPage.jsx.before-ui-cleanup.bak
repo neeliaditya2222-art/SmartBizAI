@@ -1,0 +1,270 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, Bot, CheckCircle2, Clock, Network } from 'lucide-react'
+import { useApiData } from '../hooks/useApiData'
+import { dataService } from '../services/dataService'
+import { Badge } from '../components/ui/Badge'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
+import { DemoFallbackBanner, EmptyState, ErrorState, LoadingState } from '../components/ui/DataState'
+import { DemoNotice } from '../components/ui/DemoNotice'
+import { PageHeader } from '../components/ui/PageHeader'
+
+const STATUS_BADGE = {
+  Active: 'success',
+  Analyzing: 'primary',
+  Monitoring: 'purple',
+  Idle: 'default',
+}
+
+export function AgentActivityPage() {
+  const { data, loading, error, source, reload } = useApiData(
+    dataService.getAgentsData,
+  )
+  const [traceData, setTraceData] = useState(null)
+  const [traceError, setTraceError] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    let lastQueryId
+    try {
+      lastQueryId = sessionStorage.getItem('smartbiz_last_query_id')
+    } catch {
+      lastQueryId = null
+    }
+    if (!lastQueryId) return undefined
+
+    dataService
+      .getAgentQueryTrace(lastQueryId)
+      .then((res) => {
+        if (active) setTraceData(res)
+      })
+      .catch((err) => {
+        if (active) setTraceError(err?.message || 'Unable to load latest execution trace.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Agent Activity & Collaboration"
+          description="Monitor the 6 specialized AI agents, their responsibilities, and how they collaborate on shared business data."
+        />
+        <LoadingState message="Loading agent roster from SmartBiz AI API..." />
+      </div>
+    )
+  }
+
+  if (!data) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Agent Activity & Collaboration" />
+        <ErrorState message={error} onRetry={reload} />
+      </div>
+    )
+  }
+
+  const { agents = [], workflowSteps = [] } = data
+
+  if (agents.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Agent Activity & Collaboration" />
+        <EmptyState title="No agents configured" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Agent Activity & Collaboration"
+        description="Monitor the 6 specialized AI agents, their responsibilities, and how they collaborate on shared business data."
+        actions={
+          <div className="flex items-center gap-2">
+            <Badge variant={source === 'api' ? 'success' : 'warning'}>
+              {source === 'api' ? 'Live API' : 'Demo Fallback'}
+            </Badge>
+            <Badge variant="primary">{agents.length} Agents Configured</Badge>
+          </div>
+        }
+      />
+
+      {source === 'demo' && <DemoFallbackBanner error={error} onRetry={reload} />}
+
+      <DemoNotice
+        title="Demonstration Telemetry"
+        message="Agent statuses, task counts, and recent activity timestamps shown below are demonstration data representing the planned multi-agent architecture."
+      />
+
+      {/* Visual Multi-Agent Collaboration Workflow */}
+      <Card>
+        <CardHeader>
+          <CardTitle subtitle="End-to-end orchestration pipeline from owner query to executive recommendation">
+            Multi-Agent Collaboration Workflow
+          </CardTitle>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400">
+            <Network className="h-4 w-4" />
+            Shared Context Bus
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+            {workflowSteps.map((item, idx) => (
+              <div key={item.step} className="relative flex flex-col">
+                <div className="flex-1 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                      {item.step}
+                    </span>
+                    {idx < workflowSteps.length - 1 && (
+                      <ArrowRight className="hidden h-4 w-4 text-slate-400 md:block" />
+                    )}
+                  </div>
+                  <p className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                    {item.agent}
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {item.title}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 6 Specialist Agent Cards */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {agents.map((agent) => (
+          <Card key={agent.id} className="flex flex-col justify-between p-5">
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                    style={{ backgroundColor: agent.accentColor }}
+                  >
+                    <Bot className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {agent.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {agent.role}
+                    </p>
+                  </div>
+                </div>
+                <Badge variant={STATUS_BADGE[agent.status] || 'default'}>
+                  {agent.status}
+                </Badge>
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Responsibility
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {agent.responsibility}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Description
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {agent.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span>{agent.lastActivity}</span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                  {agent.tasksCompleted} demo tasks
+                </span>
+                <span>Avg latency: {agent.avgResponseTime}</span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {agent.collaboratesWith.map((peer) => (
+                  <span
+                    key={peer}
+                    className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    ↔ {peer}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Live Execution Trace (only shown when a real query has been executed) */}
+      <Card>
+        <CardHeader>
+          <CardTitle subtitle="Real-time tool calls, observations & specialist status from your latest Command Center query">
+            Latest Query Execution Trace
+          </CardTitle>
+          <Badge variant={traceData ? 'success' : 'default'}>
+            {traceData ? `Query ${traceData.queryId}` : 'No Live Query Yet'}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          {traceError && (
+            <p className="text-xs text-red-600 dark:text-red-400">{traceError}</p>
+          )}
+          {!traceData && !traceError && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              No live multi-agent query has been executed in this session yet. Submit a question in the AI Command Center to inspect real tool calls and observations.
+            </p>
+          )}
+          {traceData && (
+            <div className="space-y-3">
+              {traceData.partialFailureWarning && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                  {traceData.partialFailureWarning}
+                </div>
+              )}
+              <div className="space-y-2">
+                {(traceData.trace?.logs || []).map((log, idx) => (
+                  <div
+                    key={log._id || idx}
+                    className="flex flex-col gap-1 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-800/40"
+                  >
+                    <div>
+                      <span className="font-semibold uppercase text-slate-800 dark:text-slate-200">
+                        [{log.agentKey || 'agent'} · {log.logType}]
+                      </span>{' '}
+                      <span className="text-slate-600 dark:text-slate-400">{log.message}</span>
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      {log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

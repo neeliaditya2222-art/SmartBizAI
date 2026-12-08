@@ -1,0 +1,88 @@
+erDiagram
+    businesses {
+        uuid id PK
+        varchar name
+    }
+    users {
+        uuid id PK
+        uuid business_id FK
+        uuid auth_user_id UK
+        varchar role
+    }
+    agents {
+        uuid id PK
+        varchar agent_key UK
+        varchar status
+    }
+    agent_queries {
+        uuid id PK
+        uuid business_id FK
+        uuid user_id FK
+        varchar status
+    }
+    agent_tasks {
+        uuid id PK
+        uuid business_id FK
+        uuid query_id FK
+        uuid agent_id FK
+        uuid parent_task_id FK
+    }
+    agent_execution_logs {
+        uuid id PK
+        uuid business_id FK
+        uuid task_id FK
+        uuid agent_id FK
+        varchar log_type
+    }
+    agent_approval_requests {
+        uuid id PK
+        uuid business_id FK
+        uuid query_id FK
+        uuid task_id FK
+        uuid requested_by_agent_id FK
+        uuid reviewed_by_user_id FK
+        varchar status
+    }
+    recommendations {
+        uuid id PK
+        uuid business_id FK
+        uuid query_id FK
+        varchar recommendation_code UK
+    }
+    recommendation_agents {
+        uuid recommendation_id PK,FK
+        uuid agent_id PK,FK
+        uuid business_id FK
+    }
+    reports {
+        uuid id PK
+        uuid business_id FK
+        uuid generated_by_agent_id FK
+        varchar report_code UK
+    }
+
+    businesses ||--o{ agent_queries : scopes
+    businesses ||--o{ agent_tasks : scopes
+    businesses ||--o{ agent_execution_logs : scopes
+    businesses ||--o{ agent_approval_requests : scopes
+    businesses ||--o{ recommendations : receives
+    businesses ||--o{ recommendation_agents : scopes
+    businesses ||--o{ reports : generates
+
+    users ||--o{ agent_queries : submits
+    users ||--o{ agent_approval_requests : reviews
+
+    agent_queries ||--o{ agent_tasks : decomposes_into
+    agent_queries ||--o{ agent_approval_requests : gates
+    agent_queries ||--o{ recommendations : produces
+
+    agents ||--o{ agent_tasks : executes
+    agent_tasks ||--o{ agent_tasks : delegates_to
+    agent_tasks ||--o{ agent_execution_logs : emits
+    agents ||--o{ agent_execution_logs : authors
+    agent_tasks ||--o{ agent_approval_requests : requests
+    agents ||--o{ agent_approval_requests : initiates
+
+    recommendations ||--o{ recommendation_agents : attributed_to
+    agents ||--o{ recommendation_agents : contributes_to
+    agents ||--o{ reports : generates

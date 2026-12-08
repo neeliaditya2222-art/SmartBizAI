@@ -1,0 +1,122 @@
+erDiagram
+    businesses {
+        uuid id PK
+        varchar name
+        char reporting_currency
+    }
+    users {
+        uuid id PK
+        uuid business_id FK
+        uuid auth_user_id UK
+        varchar role
+        boolean is_active
+    }
+    categories {
+        uuid id PK
+        uuid business_id FK
+        varchar slug UK
+    }
+    products {
+        uuid id PK
+        uuid business_id FK
+        uuid category_id FK
+        varchar product_code UK
+        varchar sku UK
+    }
+    warehouses {
+        uuid id PK
+        uuid business_id FK
+        varchar warehouse_code UK
+    }
+    inventory {
+        uuid id PK
+        uuid business_id FK
+        uuid product_id FK
+        uuid warehouse_id FK
+        int quantity_available
+        int quantity_reserved
+    }
+    inventory_movements {
+        uuid id PK
+        uuid business_id FK
+        uuid inventory_id FK
+        uuid created_by_user_id FK
+        varchar movement_type
+        varchar idempotency_key UK
+    }
+    customers {
+        uuid id PK
+        uuid business_id FK
+        uuid preferred_category_id FK
+        varchar customer_code UK
+    }
+    orders {
+        uuid id PK
+        uuid business_id FK
+        uuid customer_id FK
+        varchar order_number UK
+        numeric total_amount
+        numeric refunded_amount
+    }
+    order_items {
+        uuid id PK
+        uuid business_id FK
+        uuid order_id FK
+        uuid product_id FK
+        int quantity
+    }
+    sales_records {
+        uuid id PK
+        uuid business_id FK
+        uuid order_id FK
+        uuid order_item_id FK
+        uuid product_id FK
+        uuid category_id FK
+        uuid customer_id FK
+        varchar idempotency_key UK
+    }
+    expense_categories {
+        uuid id PK
+        uuid business_id FK
+        varchar name UK
+        varchar expense_type
+    }
+    expenses {
+        uuid id PK
+        uuid business_id FK
+        uuid expense_category_id FK
+        uuid created_by_user_id FK
+        numeric amount
+    }
+
+    businesses ||--o{ users : employs
+    businesses ||--o{ categories : defines
+    businesses ||--o{ products : owns
+    businesses ||--o{ warehouses : operates
+    businesses ||--o{ inventory : tracks
+    businesses ||--o{ inventory_movements : audits
+    businesses ||--o{ customers : serves
+    businesses ||--o{ orders : receives
+    businesses ||--o{ order_items : scopes
+    businesses ||--o{ sales_records : records
+    businesses ||--o{ expense_categories : defines
+    businesses ||--o{ expenses : logs
+
+    categories ||--o{ products : classifies
+    categories ||--o{ customers : preferred_by
+    categories ||--o{ sales_records : aggregates
+    products ||--o{ inventory : stocked_in
+    warehouses ||--o{ inventory : holds
+    inventory ||--o{ inventory_movements : logs
+    users ||--o{ inventory_movements : records
+
+    customers ||--o{ orders : places
+    customers ||--o{ sales_records : buys
+    orders ||--|{ order_items : contains
+    orders ||--o{ sales_records : materializes
+    products ||--o{ order_items : ordered_in
+    products ||--o{ sales_records : sold_in
+    order_items ||--o{ sales_records : generates
+
+    expense_categories ||--o{ expenses : categorizes
+    users ||--o{ expenses : submits
