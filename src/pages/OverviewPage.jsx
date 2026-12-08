@@ -1,4 +1,7 @@
-﻿import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { UploadDataModal } from '../components/ui/UploadDataModal'
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,6 +10,7 @@ import {
   Package,
   ShoppingBag,
   TrendingUp,
+  Upload,
 } from 'lucide-react'
 import {
   Area,
@@ -41,6 +45,9 @@ const ORDER_STATUS_VARIANT = {
 }
 
 export function OverviewPage() {
+  const { user } = useAuth()
+  const isDemoUser = user?.role === 'demo' || user?.email === 'demo@smartbizai.com'
+  const [uploadOpen, setUploadOpen] = useState(false)
   const { data, loading, error, reload } = useApiData(
     dataService.getOverviewData,
   )
@@ -99,6 +106,16 @@ export function OverviewPage() {
               <Bot className="h-4 w-4" />
               Open AI Command Center
             </Link>
+            {!isDemoUser && (
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <Upload className="h-4 w-4" />
+                Upload Data
+              </button>
+            )}
             <Link
               to="/reports"
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -108,6 +125,13 @@ export function OverviewPage() {
           </>
         }
       />
+
+      {isDemoUser && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-2.5 text-xs font-medium text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+          Demonstration Mode (Read-Only): Viewing the imported{' '}
+          <span className="font-semibold">theLook Fictional Dataset</span> — not live retailer data.
+        </div>
+      )}
 
       {/* 5 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -470,6 +494,11 @@ export function OverviewPage() {
             ))}
           </CardContent>
         </Card></div>
+      <UploadDataModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={reload}
+      />
     </div>
   )
 }

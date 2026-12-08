@@ -8,6 +8,7 @@ export function LoginPage() {
   const {
     login,
     isAuthenticated,
+    register,
     sessionMessage,
     clearSessionMessage,
   } = useAuth()
@@ -34,6 +35,31 @@ export function LoginPage() {
       navigate(location.state?.from?.pathname || '/overview', { replace: true })
     } catch (err) {
       setError(err?.message || 'Unable to sign in. Please check your credentials.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleDemoLogin = async () => {
+    setError('')
+    setSubmitting(true)
+    const demoCreds = {
+      email: 'demo@smartbizai.com',
+      password: 'DemoUser@123',
+    }
+    try {
+      try {
+        await login(demoCreds)
+      } catch {
+        await register({
+          fullName: 'Demo User',
+          businessName: 'SmartBiz Demo Store',
+          ...demoCreds,
+        })
+      }
+      navigate('/overview', { replace: true })
+    } catch (err) {
+      setError(err?.message || 'Unable to start demo session.')
     } finally {
       setSubmitting(false)
     }
@@ -113,6 +139,24 @@ export function LoginPage() {
                 className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Signing in...' : 'Sign In'}
+              </button>
+
+              <div className="relative py-1">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-white px-2 text-slate-400 dark:bg-slate-900">or</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                disabled={submitting}
+                className="flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Continue to Demo Dashboard
               </button>
             </form>
           </CardContent>

@@ -98,7 +98,20 @@ export function createAuthMiddleware({
     }
   }
 
-  return { authenticateJwt, requireRole }
+  function requireWritableUser(req, _res, next) {
+    if (req.auth?.role === 'demo' || req.auth?.email === 'demo@smartbizai.com') {
+      return next(
+        new AppError(
+          'Demo account is read-only. Register a workspace to modify data.',
+          403,
+          'DEMO_READ_ONLY',
+        ),
+      )
+    }
+    return next()
+  }
+
+  return { authenticateJwt, requireRole, requireWritableUser }
 }
 
-export const { authenticateJwt, requireRole } = createAuthMiddleware()
+export const { authenticateJwt, requireRole, requireWritableUser } = createAuthMiddleware()

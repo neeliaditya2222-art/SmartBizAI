@@ -22,7 +22,7 @@ import {
 } from '../controllers/agentsController.js'
 import authRoutes from './authRoutes.js'
 import { env } from '../config/env.js'
-import { authenticateJwt } from '../middleware/authMiddleware.js'
+import { authenticateJwt, requireWritableUser } from '../middleware/authMiddleware.js'
 import { validateRequest } from '../middleware/validateRequest.js'
 import {
   customersQuerySchema,
@@ -114,6 +114,8 @@ router.get(
   validateRequest({ query: recommendationsQuerySchema }),
   getRecommendations,
 )
+router.post('/data/upload', requireAuthInMongoMode, requireWritableUser, uploadBusinessData)
+
 router.get(
   '/agents/approvals',
   requireAuthInMongoMode,
@@ -123,8 +125,11 @@ router.get(
 router.post(
   '/agents/approvals/:approvalId/decision',
   requireAuthInMongoMode,
+  requireWritableUser,
   validateRequest({ body: approvalDecisionBodySchema }),
   postApprovalDecision,
 )
+
+import { uploadBusinessData } from '../controllers/uploadController.js'
 
 export default router
